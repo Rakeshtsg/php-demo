@@ -1,8 +1,6 @@
 
 
----
 
-```markdown
 # ⚡ V Electronics | Robotics Inventory & E-Commerce Platform
 
 ![PHP](https://img.shields.io/badge/PHP-8.2-777BB4?style=for-the-badge&logo=php&logoColor=white)
@@ -64,7 +62,7 @@ Follow these steps to run the project locally.
 ### Step 1: Clone the Repository
 ```bash
 cd C:\xampp\htdocs\
-git clone [https://github.com/yourusername/v-electronics.git](https://github.com/yourusername/v-electronics.git)
+git clone (https://github.com/Rakeshtsg/php-demo/)
 
 ```
 
