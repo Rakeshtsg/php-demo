@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V Electronics Pro | Robotics</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <style>
+        :root { --primary-color: #0d6efd; --secondary-color: #6c757d; }
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* Navbar & Hero */
+        .navbar { backdrop-filter: blur(10px); background: rgba(33, 37, 41, 0.95); }
+        .hero-section { background: linear-gradient(135deg, #1e2024 0%, #2c3036 100%); color: white; padding: 3rem 0; margin-bottom: 2rem; border-bottom: 4px solid #ffc107; }
+        
+        /* Product Cards */
+        .product-card { border: none; border-radius: 12px; background: white; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); overflow: hidden; position: relative; }
+        .product-card:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0,0,0,0.1); }
+        .product-img-placeholder { height: 150px; background: #e9ecef; display: flex; align-items: center; justify-content: center; color: #adb5bd; font-size: 3rem; }
+        
+        /* Wishlist Heart */
+        .wishlist-btn { position: absolute; top: 15px; right: 15px; background: white; border-radius: 50%; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); cursor: pointer; transition: 0.2s; z-index: 10; }
+        .wishlist-btn:hover { transform: scale(1.1); }
+        .wishlist-btn.active { color: red; }
+        
+        /* Cart Sidebar */
+        .offcanvas { border-top-left-radius: 20px; border-bottom-left-radius: 20px; }
+        .cart-item-img { width: 60px; height: 60px; background: #eee; border-radius: 8px; object-fit: cover; }
+        .qty-control { display: flex; align-items: center; gap: 5px; background: #f8f9fa; padding: 2px; border-radius: 6px; border: 1px solid #dee2e6; }
+        .qty-btn { border: none; background: transparent; color: #333; font-weight: bold; width: 25px; }
+        .qty-btn:hover { color: var(--primary-color); }
+
+        /* Toast Notifications */
+        .toast-container { z-index: 1060; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-warning" href="#"><i class="bi bi-robot"></i> V Electronics</a>
+        
+        <div class="d-flex gap-3">
+            <button class="btn btn-outline-light position-relative" type="button" data-bs-toggle="modal" data-bs-target="#wishlistModal">
+                <i class="bi bi-heart-fill"></i>
+                <span id="wishlist-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display:none">0</span>
+            </button>
+            <button class="btn btn-warning position-relative fw-bold" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartSidebar">
+                <i class="bi bi-cart3"></i> Cart
+                <span id="cart-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">0</span>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<div class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-5 fw-bold animate__animated animate__fadeInDown">Build The Future</h1>
+        <p class="lead animate__animated animate__fadeInUp">Premium Robotics Components & IoT Modules</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="d-flex justify-content-center flex-wrap gap-2 mb-4 animate__animated animate__fadeIn">
+        <button class="btn btn-dark filter-btn active" onclick="filterProducts('All')">All</button>
+        <button class="btn btn-outline-dark filter-btn" onclick="filterProducts('Motors')">Motors</button>
+        <button class="btn btn-outline-dark filter-btn" onclick="filterProducts('Sensors')">Sensors</button>
+        <button class="btn btn-outline-dark filter-btn" onclick="filterProducts('Controllers')">Controllers</button>
+    </div>
+
+    <div class="row g-4" id="product-grid">
+        <div class="text-center w-100 py-5"><div class="spinner-border text-primary"></div></div>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end shadow-lg" tabindex="-1" id="cartSidebar">
+    <div class="offcanvas-header bg-warning text-dark">
+        <h5 class="offcanvas-title fw-bold"><i class="bi bi-bag-check-fill"></i> Your Cart</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column">
+        <div id="cart-items" class="flex-grow-1 overflow-auto pe-2">
+            </div>
+        
+        <div class="border-top pt-3 bg-white">
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Subtotal:</span>
+                <span id="cart-total" class="fw-bold fs-4">$0.00</span>
+            </div>
+            <button onclick="checkout()" class="btn btn-dark w-100 py-3 rounded-3 shadow-sm hover-scale">
+                Checkout Now <i class="bi bi-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="wishlistModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="bi bi-heart-fill"></i> My Wishlist</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="wishlist-body">
+                <p class="text-center text-muted">No items saved yet.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="liveToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toast-message">
+                Item added to cart!
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // --- STATE MANAGEMENT ---
+    let products = [];
+    let cart = JSON.parse(localStorage.getItem('v_cart')) || [];
+    let wishlist = JSON.parse(localStorage.getItem('v_wishlist')) || [];
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadProducts();
+        updateCartUI();
+        updateWishlistUI();
+    });
+
+    // --- FETCH DATA ---
+    function loadProducts() {
+        fetch('api.php')
+            .then(res => res.json())
+            .then(data => {
+                products = data;
+                renderProducts(products); // Initial render
+            })
+            .catch(err => console.error("API Error:", err));
+    }
+
+    // --- RENDER PRODUCTS ---
+    function renderProducts(data) {
+        const grid = document.getElementById('product-grid');
+        grid.innerHTML = '';
+        
+        if(data.length === 0) {
+            grid.innerHTML = '<div class="text-center text-muted">No products found in this category.</div>';
+            return;
+        }
+
+        data.forEach((p, index) => {
+            // Check if items are in wishlist to color the heart red
+            const isWished = wishlist.includes(p.id) ? 'active' : '';
+            
+            // Animation delay for staggered entry
+            const delay = index * 0.1; 
+
+            grid.innerHTML += `
+            <div class="col-lg-3 col-md-4 col-sm-6 animate__animated animate__fadeInUp" style="animation-delay: ${delay}s">
+                <div class="card product-card h-100">
+                    
+                    <div class="wishlist-btn ${isWished}" onclick="toggleWishlist(${p.id}, this)">
+                        <i class="bi bi-heart${isWished ? '-fill' : ''}"></i>
+                    </div>
+
+                    <div class="product-img-placeholder">
+                        <i class="bi bi-cpu"></i>
+                    </div>
+                    
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="badge bg-light text-dark border">${p.category}</span>
+                            <small class="${p.stock < 10 ? 'text-danger fw-bold' : 'text-success'}">
+                                ${p.stock} Left
+                            </small>
+                        </div>
+                        <h5 class="card-title fw-bold mb-1">${p.name}</h5>
+                        <p class="text-muted small mb-3">SKU: ${p.sku}</p>
+                        
+                        <div class="mt-auto d-flex align-items-center justify-content-between">
+                            <span class="fs-5 fw-bold text-primary">$${p.price}</span>
+                            <button onclick="addToCart(${p.id})" class="btn btn-sm btn-dark rounded-pill px-3">
+                                Add <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        });
+    }
+
+    // --- FILTERS ---
+    function filterProducts(category) {
+        // Highlight active button
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.classList.remove('active', 'btn-dark');
+            btn.classList.add('btn-outline-dark');
+            if(btn.innerText === category) {
+                btn.classList.remove('btn-outline-dark');
+                btn.classList.add('btn-dark');
+            }
+        });
+
+        if (category === 'All') {
+            renderProducts(products);
+        } else {
+            const filtered = products.filter(p => p.category === category);
+            renderProducts(filtered);
+        }
+    }
+
+    // --- CART FUNCTIONS ---
+    function addToCart(id) {
+        const product = products.find(p => p.id == id);
+        const cartItem = cart.find(item => item.id == id);
+        
+        // Stock Check
+        const currentQty = cartItem ? cartItem.qty : 0;
+        if(currentQty + 1 > product.stock) {
+            showToast(`❌ Sorry! Only ${product.stock} available.`, 'bg-danger');
+            return;
+        }
+
+        if (cartItem) {
+            cartItem.qty++;
+        } else {
+            cart.push({ id: id, name: product.name, price: product.price, qty: 1, stock: product.stock });
+        }
+        
+        saveCart();
+        showToast(`✅ ${product.name} added to cart!`);
+    }
+
+    function updateQty(id, change) {
+        const item = cart.find(i => i.id == id);
+        if (!item) return;
+
+        const newQty = item.qty + change;
+        
+        if (newQty > item.stock) {
+            showToast(`❌ Max stock reached!`, 'bg-danger');
+            return;
+        }
+        
+        if (newQty <= 0) {
+            removeFromCart(id);
+        } else {
+            item.qty = newQty;
+            saveCart();
+        }
+    }
+
+    function removeFromCart(id) {
+        cart = cart.filter(item => item.id != id);
+        saveCart();
+    }
+
+    function saveCart() {
+        localStorage.setItem('v_cart', JSON.stringify(cart));
+        updateCartUI();
+    }
+
+    function updateCartUI() {
+        const countBadge = document.getElementById('cart-count');
+        const cartList = document.getElementById('cart-items');
+        const totalEl = document.getElementById('cart-total');
+        
+        countBadge.innerText = cart.reduce((sum, item) => sum + item.qty, 0);
+        
+        let total = 0;
+        cartList.innerHTML = '';
+
+        if (cart.length === 0) {
+            cartList.innerHTML = `<div class="d-flex flex-column align-items-center justify-content-center h-100 text-muted">
+                <i class="bi bi-cart-x fs-1 mb-2"></i><p>Cart is empty</p>
+            </div>`;
+        } else {
+            cart.forEach(item => {
+                total += item.price * item.qty;
+                cartList.innerHTML += `
+                <div class="d-flex align-items-center mb-3 p-2 bg-white rounded shadow-sm">
+                    <div class="flex-grow-1 ms-2">
+                        <h6 class="mb-0 small fw-bold">${item.name}</h6>
+                        <small class="text-muted">$${item.price}</small>
+                    </div>
+                    
+                    <div class="qty-control me-2">
+                        <button class="qty-btn" onclick="updateQty(${item.id}, -1)">-</button>
+                        <span class="small fw-bold px-1">${item.qty}</span>
+                        <button class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
+                    </div>
+                    
+                    <button onclick="removeFromCart(${item.id})" class="btn btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
+                </div>`;
+            });
+        }
+        totalEl.innerText = '$' + total.toFixed(2);
+    }
+
+    // --- WISHLIST LOGIC ---
+    function toggleWishlist(id, btnElement) {
+        const index = wishlist.indexOf(id);
+        if (index === -1) {
+            wishlist.push(id);
+            btnElement.classList.add('active');
+            btnElement.innerHTML = '<i class="bi bi-heart-fill"></i>';
+            showToast("❤️ Added to Wishlist", "bg-danger");
+        } else {
+            wishlist.splice(index, 1);
+            btnElement.classList.remove('active');
+            btnElement.innerHTML = '<i class="bi bi-heart"></i>';
+        }
+        localStorage.setItem('v_wishlist', JSON.stringify(wishlist));
+        updateWishlistUI();
+    }
+
+    function updateWishlistUI() {
+        const badge = document.getElementById('wishlist-count');
+        const body = document.getElementById('wishlist-body');
+        
+        badge.innerText = wishlist.length;
+        badge.style.display = wishlist.length > 0 ? 'block' : 'none';
+
+        if (wishlist.length === 0) {
+            body.innerHTML = '<p class="text-center text-muted">No items saved.</p>';
+            return;
+        }
+
+        body.innerHTML = '<ul class="list-group list-group-flush">';
+        wishlist.forEach(id => {
+            const product = products.find(p => p.id == id);
+            if(product) {
+                body.innerHTML += `
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>${product.name}</span>
+                    <button class="btn btn-sm btn-outline-dark" onclick="addToCart(${product.id}); $('#wishlistModal').modal('hide');">Move to Cart</button>
+                </li>`;
+            }
+        });
+        body.innerHTML += '</ul>';
+    }
+
+    // --- CHECKOUT ---
+    function checkout() {
+        if (cart.length === 0) return showToast("Cart is empty!", "bg-warning");
+        if (!confirm("Confirm purchase?")) return;
+
+        fetch('checkout.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(cart)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                showToast("🎉 Order Placed Successfully!");
+                cart = [];
+                saveCart();
+                loadProducts();
+                bootstrap.Offcanvas.getInstance(document.getElementById('cartSidebar')).hide();
+            } else {
+                showToast("❌ " + data.message, "bg-danger");
+            }
+        });
+    }
+
+    // --- UTILS ---
+    function showToast(msg, bgClass = 'bg-success') {
+        const toastEl = document.getElementById('liveToast');
+        const toastBody = document.getElementById('toast-message');
+        
+        toastEl.className = `toast align-items-center text-white border-0 ${bgClass}`;
+        toastBody.innerText = msg;
+        
+        const toast = new bootstrap.Toast(toastEl);
+        toast.show();
+    }
+</script>
+
+</body>
+</html>

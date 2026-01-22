@@ -1,0 +1,20 @@
+CREATE DATABASE IF NOT EXISTS v_electronics_db;
+USE v_electronics_db;
+
+CREATE TABLE components (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    sku VARCHAR(20) UNIQUE NOT NULL, -- Stock Keeping Unit (Unique ID)
+    name VARCHAR(100) NOT NULL,
+    category VARCHAR(50),
+    price DECIMAL(10, 2) NOT NULL,
+    stock INT DEFAULT 0,
+    status ENUM('Active', 'Hidden') DEFAULT 'Active'
+);
+
+-- Seed Data for Robotics
+INSERT INTO components (sku, name, category, price, stock) VALUES 
+('MTR-001', 'N20 Micro Gear Motor', 'Motors', 4.50, 100),
+('SNS-055', 'Ultrasonic Sensor HC-SR04', 'Sensors', 1.20, 50),
+('MCU-328', 'Arduino Nano V3', 'Controllers', 5.00, 30),
+('BAT-186', '18650 Li-ion Battery 2500mAh', 'Power', 3.75, 200),
+('DRV-L29', 'L298N Motor Driver', 'Drivers', 2.10, 45);
